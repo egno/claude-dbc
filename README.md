@@ -122,13 +122,17 @@ DbC pays off when the cost of a design mistake is high relative to the cost of u
 
 ## Why This Matters for AI Development
 
-AI agents compound every problem above: sessions start fresh, parallel agents share no memory, and context windows are finite. Contracts address this directly:
+Without contracts, AI tends to write code and tests together from the same mental model — tests verify "what the code does" rather than "what it must guarantee." A conceptual error in the implementation propagates silently into the tests, and everything is green.
 
-- **Cross-session continuity** — typed stubs survive session boundaries. Session 2 reads the same contracts session 1 designed — no context recovery needed.
-- **Parallel agent coordination** — Agent A's postconditions are Agent B's preconditions. Each works against an explicit spec, not assumptions about what the other agent decided.
-- **Compressed context** — a stub encodes in ~10 lines what would take 200 lines of implementation to infer. A sub-agent briefed with 20 stubs has all the context it needs.
-- **Circular test prevention** — tests derive from contracts (an independent source), not from implementation. A conceptual error in the implementation doesn't propagate to the tests.
-- **Specification-backed review** — a reviewer checking "does this satisfy `Post: result.total >= 0`?" is verifiable. "Is this correct?" without a spec is not.
+**Stable specifications that survive context loss.** Contracts are written to files before any implementation exists. When a session ends, context compacts, or a new agent is spawned, the stubs are still there. Session 2 doesn't recover session 1's decisions from history — it reads the files.
+
+**Genuine RED → GREEN.** Tests generated from contracts run against stubs that return `...`, so every test is RED by construction. Implementation proceeds bottom-up; each function turns its contract tests GREEN. The test writer and the implementer work from the same spec but independently — circular testing is structurally impossible.
+
+**Smaller agent context.** The `dbc-reviewer` only needs stubs + caller graph. The `dbc-test-writer` only needs stubs + fixtures. The implementer only needs stubs + failing tests. None of them need the full conversation history or the whole codebase. A feature design is typically 300–500 lines of stubs; the equivalent implementation is 2,000–5,000 lines.
+
+**A human review gate before any code is written.** A design error caught at stub stage costs nothing to fix. Caught after implementation it means a rewrite. Contracts make design review a natural, cheap checkpoint that the standard AI workflow skips entirely.
+
+**Traceable failures.** Every generated test carries the exact contract line as its docstring (`"""Post: result.account_id == account.id"""`). When a test fails, the violated guarantee is immediately visible — no implementation reading required.
 
 ---
 
