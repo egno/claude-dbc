@@ -4,7 +4,7 @@ Design contracts by spawning `dbc-designer` agent. See `.claude/agents/dbc-desig
 
 ## Input
 
-Parse `--no-pause`, `--no-tdd`, `FEATURE_DESCRIPTION`.
+Parse `--no-tdd`, `FEATURE_DESCRIPTION`.
 
 ## Workflow
 
@@ -43,4 +43,4 @@ def function_name(p1: Type1, p2: Type2, *, opt: Type3 = None) -> ReturnType:
 After design contracts are complete:
 - Implement bottom-up (leaves first)
 - Run `/dbc review` to validate
-- Generate TDD tests with `/dbc design --with-tdd` (default)
+- Generate TDD tests with `/dbc design` (default) or skip with `--no-tdd`

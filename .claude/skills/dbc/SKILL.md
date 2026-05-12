@@ -39,7 +39,7 @@ Parse the first word of `$ARGUMENTS`:
 
 ### DO
 - Reuse existing project types (models, enums, dataclasses) — grep for them first
-- Follow the project's naming conventions and code style (see CLAUDE.md)
+- Follow the project's naming conventions and code style (see your project guidance docs, e.g. `CLAUDE.md`)
 - Use keyword-only arguments (`*`) for optional parameters
 - Keep pre/post-conditions **verifiable** — they should be expressible as assertions
 - Use `Protocol` for duck-typed interfaces when appropriate

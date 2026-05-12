@@ -14,6 +14,7 @@ This installs to `$HOME/.claude/skills/dbc` and `$HOME/.claude/agents/`.
 
 ```bash
 ./install.sh /custom/path/skills /custom/path/agents
+./verify.sh /custom/path/skills /custom/path/agents
 ```
 
 ## Manual Install
@@ -50,7 +51,7 @@ cp .claude/agents/dbc-*.md .claude/agents/
 
 2. Edit `.claude/agents/dbc-review-criteria.md` to add project-specific rules
 
-3. Configure your project's CLAUDE.md for DbC patterns
+3. Configure your project guidance docs for DbC patterns (for example, `CLAUDE.md` if your project uses it)
 
 ## Using the Skill
 
@@ -85,4 +86,3 @@ rm ~/.claude/agents/dbc-*.md
 ## Links
 
 - [DbC Documentation](README.md)
-- [Contributing](CONTRIBUTING.md)

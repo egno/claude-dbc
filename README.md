@@ -18,6 +18,7 @@ This installs to `$HOME/.claude/skills/dbc` and `$HOME/.claude/agents/`, making 
 
 ```bash
 ./install.sh /custom/path/skills /custom/path/agents
+./verify.sh /custom/path/skills /custom/path/agents
 ```
 
 ### Verify Installation
@@ -194,7 +195,6 @@ def validate_order(
 ## Documentation
 
 - [INSTALL.md](INSTALL.md) — Detailed installation guide
-- [CLAUDE.md](CLAUDE.md) — Project documentation
 
 ---
 
