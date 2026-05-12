@@ -14,12 +14,14 @@ Design by Contract (DbC) toolkit. Two modes:
 ## Usage
 
 ```
-/dbc design <feature description or issue ID>
+/dbc design <feature description or ticket ID>
 /dbc design --no-tdd <feature>             # design without TDD test generation
 /dbc design --max-iterations 5 <feature>   # limit design→review cycles (default: 10)
+/dbc design --integration <feature>        # generate both unit and integration tests
+/dbc design --integration-only <feature>   # generate only integration tests
 /dbc review                                # review all uncommitted stubs
-/dbc review src/mymodule/service.py        # review specific file
-/dbc review src/payments/                  # review directory
+/dbc review src/path/service.py           # review specific file
+/dbc review src/module/                    # review directory
 ```
 
 ## User Input
@@ -29,21 +31,21 @@ $ARGUMENTS
 ```
 
 Parse the first word of `$ARGUMENTS`:
-- If it starts with `design` → remove the mode word from arguments, then spawn the `dbc-cycle` agent with the remaining arguments (it handles `--max-iterations`, `--no-tdd`, and the full design→review loop)
-- If it starts with `review` → read and execute `.claude/skills/dbc/review.md`
+- If it starts with `design` → spawn the `dbc-cycle` agent with the remaining arguments (handles `--max-iterations`, `--no-tdd`, and full design→review loop)
+- If it starts with `review` → spawn the `dbc-reviewer` agent
 - If neither → ask the user which mode they want
 
 ## Shared Guidelines
 
 ### DO
 - Reuse existing project types (models, enums, dataclasses) — grep for them first
-- Follow the project's naming conventions and code style
+- Follow the project's naming conventions and code style (see CLAUDE.md)
 - Use keyword-only arguments (`*`) for optional parameters
 - Keep pre/post-conditions **verifiable** — they should be expressible as assertions
 - Use `Protocol` for duck-typed interfaces when appropriate
 - Compare against existing codebase patterns — what works here, not textbook ideals
-- Consider your project's domain — invariant-critical calculations need stricter contracts
-- Flag missing edge cases specific to your domain
+- Consider the project's domain — domain-specific calculations need stricter contracts
+- Flag missing edge cases specific to the domain (boundary values, edge cases)
 - Be concrete in recommendations — show the exact fix, not just "improve this"
 
 ### DON'T

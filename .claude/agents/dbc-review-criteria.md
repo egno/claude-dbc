@@ -1,6 +1,6 @@
 # DbC Review Criteria
 
-Shared checklist used by `dbc-reviewer` and `/dbc review`. This is the single source of truth — do not duplicate these criteria elsewhere.
+Shared checklist used by `dbc-reviewer`. This is the single source of truth — do not duplicate these criteria elsewhere.
 
 ## 2.1 Signature Correctness
 
@@ -8,9 +8,9 @@ Shared checklist used by `dbc-reviewer` and `/dbc review`. This is the single so
 |---|-------|----------|
 | S1 | **No `Any` types** — every parameter and return type must be concrete | CRITICAL |
 | S2 | **No bare `dict`/`list`** — must be parameterized (`dict[str, int]`, `list[Item]`) | CRITICAL |
-| S3 | **Optional is explicit** — nullable params use `X \| None`, not implicit | CRITICAL |
+| S3 | **Optional is explicit** — nullable params use `X | None`, not implicit | CRITICAL |
 | S4 | **Keyword-only for optionals** — optional params after `*` separator | WARNING |
-| S5 | **Return type is not `None` when it should return data** — detect missing returns | CRITICAL |
+| S5 | **Return type is not `None`** when it should return data — detect missing returns | CRITICAL |
 | S6 | **Consistent naming** — follows project conventions (snake_case, verb-first for actions) | WARNING |
 | S7 | **No god-functions** — function takes more than 5 positional params → suggest splitting or a dataclass | WARNING |
 | S8 | **Immutable inputs preferred** — avoid mutable default arguments | CRITICAL |

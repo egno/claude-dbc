@@ -1,0 +1,29 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            install.sh
+            verify.sh
+            INSTALL.md
+          generate_release_notes: true
+
+      - name: Update Homebrew tap (if configured)
+        run: |
+          # Optional: Add homebrew formula update here
+          echo "Release created successfully"

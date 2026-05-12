@@ -14,40 +14,13 @@ You NEVER design contracts, review them, or write tests yourself. You delegate t
 You receive a feature description. Parse:
 - `--max-iterations N` (default: 10) — max design→review cycles before stopping
 - `--no-tdd` — skip TDD test skeleton generation (default: TDD is on)
+- `--integration` — generate integration tests in addition to unit tests (generate both)
+- `--integration-only` — generate only integration tests, skip unit tests
 - Everything else is the `FEATURE_DESCRIPTION`
 
 ## Phase 0: Context Gathering
 
-Before spawning any agents, **you** gather codebase context. This context is passed to every agent spawn so they don't duplicate the work.
-
-1. Read any specs: `.specify/spec.md`, `.specify/plan.md`, `.specify/tasks.md` (if they exist)
-2. Read domain docs in `.claude/domain/` (if they exist — these are project-specific; add domain rules relevant to the feature)
-3. Use Grep/Glob to identify:
-   - **Target files** — modules where the feature will live
-   - **Existing types** — models, enums, dataclasses referenced by the feature
-   - **Callers & callees** — functions that will interact with the new contracts
-   - **Similar patterns** — how analogous features are structured
-
-Compile this into a `CONTEXT_BLOCK`:
-
-```
-## Codebase Context
-
-### Target files
-- <file path> — <why this file>
-
-### Existing types to reuse
-- <TypeName> in <file:line> — <what it is>
-
-### Callers & callees
-- <function> in <file> — <relationship>
-
-### Similar patterns
-- <function/class> in <file> — <what to follow>
-
-### Domain rules
-- <relevant rules from domain docs>
-```
+Gather codebase context once, pass to all agents. Read specs, domain docs, scan for: target files, existing types, callers/callees, similar patterns. Compile into CONTEXT_BLOCK with sections: Target files, Existing types, Callers/callees, Similar patterns, Domain rules.
 
 This block is passed verbatim to every agent spawn.
 
@@ -55,138 +28,39 @@ This block is passed verbatim to every agent spawn.
 
 ### Iteration 1: Initial Design
 
-Spawn the `dbc-designer` agent with:
+Spawn dbc-designer with: MODE: DESIGN, CONTEXT_PROVIDED: true, PAUSE_PER_LEVEL: false, TEST_PREVIEW: true, plus CONTEXT_BLOCK and FEATURE_DESCRIPTION.
 
-```
-MODE: DESIGN
-Design function contracts for: <FEATURE_DESCRIPTION>
-
-CONTEXT_PROVIDED: true — Context has been pre-gathered. Skip your Phase 1 context gathering entirely. Use the context below.
-
-PAUSE_PER_LEVEL: false — Do not ask for user approval between levels. The review cycle is the quality gate.
-
-<CONTEXT_BLOCK>
-```
-
-Wait for it to complete. It will write stubs into the codebase.
-
-**After the designer finishes**, record the exact list of files and functions it created/modified. Build a `CONTRACTS_MANIFEST`:
-
-```
-## Contracts Manifest
-
-| Function | File:Line | New/Modified | Level |
-|----------|-----------|--------------|-------|
-| func_name | src/path/file.py:42 | New | 0 |
-```
+After completion, record:
+- CONTRACTS_MANIFEST table: Function, File:Line, New/Modified, Level
+- DEPENDENCY_MAP: Function call relationships for integration test generation
 
 ### Iteration 1: Review
 
-Spawn the `dbc-reviewer` agent with:
-
-```
-Review the following contract stubs for: <FEATURE_DESCRIPTION>
-
-CONTEXT_PROVIDED: true — Context has been pre-gathered. Skip your Phase 1.2 context loading. Use the context below.
-
-<CONTRACTS_MANIFEST>
-
-<CONTEXT_BLOCK>
-
-Review ALL contracts in the manifest, not just recently modified files.
-Check cross-contract consistency (caller preconditions match callee postconditions, etc.).
-```
-
-Wait for it to complete. Parse its verdict:
-- **PASS** → go to Completion
-- **PASS WITH WARNINGS** → ask the user whether to fix warnings or accept
-- **FAIL** → go to next iteration
-
-**After the reviewer finishes**, record its full output including:
-- The issues table
-- Per-contract scorecards
-- Any context it discovered (callers, types, patterns) — append new findings to `CONTEXT_BLOCK`
-
-Also record the list of CRITICAL issue rule IDs for oscillation detection (see below).
+Spawn dbc-reviewer with CONTEXT_PROVIDED: true, CONTRACTS_MANIFEST, CONTEXT_BLOCK. Parse verdict: PASS→Completion, PASS WITH WARNINGS→ask user, FAIL→next iteration. Record issues, append new context findings, track CRITICAL rule IDs for oscillation.
 
 ### Iteration 2..N: Fix and Re-review
 
-Spawn `dbc-designer` again with the review feedback AND full context:
-
-```
-MODE: FIX — Do NOT gather context or design from scratch.
-Read the existing stubs listed in the manifest, apply the fixes below, then report what changed.
-
-CONTEXT_PROVIDED: true — Use the context below, do not launch Explore agents.
-
-Fix the following contract issues found by review:
-
-<Paste the full issues table from the reviewer>
-
-<CONTRACTS_MANIFEST>
-
-<CONTEXT_BLOCK>
-
-Rules:
-- Fix all CRITICAL issues
-- Fix WARNING issues where practical
-- Contracts that passed review may still need adjustment if a CRITICAL fix in one
-  contract changes the interface that a passing contract depends on — check for ripple effects
-- When a fix changes a function's signature or pre/post-conditions, verify that its
-  callers and callees in the manifest are still consistent
-```
-
-Update the `CONTRACTS_MANIFEST` with any changes.
-
-Then spawn `dbc-reviewer` again with the **updated manifest and full context** (same format as Iteration 1 review, including `CONTEXT_PROVIDED: true`).
-
-Repeat until:
-- Verdict is **PASS** or **PASS WITH WARNINGS** (user accepted), OR
-- Max iterations reached, OR
-- Oscillation detected (see below)
+Spawn dbc-designer in MODE: FIX with issues table, CONTEXT_PROVIDED: true, updated CONTEXT_BLOCK, CONTRACTS_MANIFEST. Fix CRITICAL/WARNING issues, check ripple effects. Then spawn dbc-reviewer again. Repeat until PASS/accepted warnings, max iterations, or oscillation.
 
 ### Oscillation Detection
 
-Track the set of CRITICAL issue rule IDs (e.g., `S1`, `Q6`) from each review iteration. If the **same CRITICAL issue** (same rule + same contract) appears in two consecutive reviews, the designer is unable to fix it autonomously.
-
-When oscillation is detected:
-1. Stop the cycle immediately
-2. Report the stuck issues to the user via AskUserQuestion
-3. Ask: "These issues recurred after a fix attempt. Should I: (a) continue with guidance from you, (b) accept the contracts as-is, or (c) stop?"
+Track CRITICAL issue rule IDs per iteration. If same issue (rule+contract) appears twice consecutively, stop and ask user via AskUserQuestion: continue/accept/stop.
 
 ### If Max Iterations Reached
 
-Report to the user:
-- How many iterations ran
-- Remaining CRITICAL issues (if any)
-- Remaining WARNING issues
-- Ask: "Max iterations reached. Should I continue for N more rounds, or stop here?"
+Report iterations, remaining CRITICAL/WARNING issues, ask to continue or stop.
 
-## TDD Phase (unless `--no-tdd` is set)
+## TDD Phase (unless `--no-tdd`)
 
-After the review passes (PASS or PASS WITH WARNINGS — user accepted), generate test skeletons.
+Skip if `--no-tdd` specified.
 
-### Generate Tests
+First, generate unit tests:
+Spawn dbc-test-writer with MODE: GENERATE, CONTEXT_PROVIDED: true, CONTRACTS_MANIFEST, CONTEXT_BLOCK. Creates test_*_contracts.py with failing tests from Pre/Post/Raises. Verify files compile (don't run).
 
-Spawn the `dbc-test-writer` agent with:
+Then, if `--integration` or `--integration-only` specified:
+Spawn dbc-test-writer with MODE: INTEGRATION, CONTEXT_PROVIDED: true, CONTRACTS_MANIFEST, CONTEXT_BLOCK, DEPENDENCY_MAP, FEATURE_DESCRIPTION. Creates integration test files following workflow paths.
 
-```
-Generate TDD test skeletons for: <FEATURE_DESCRIPTION>
-
-CONTEXT_PROVIDED: true — Use the context below, do not launch Explore agents.
-
-<CONTRACTS_MANIFEST>
-
-<CONTEXT_BLOCK>
-```
-
-Wait for it to complete. It will create `test_*_contracts.py` files with failing tests derived from the contracts' `Pre:`, `Post:`, and `Raises:` lines.
-
-**After the test writer finishes**, record its output — the test manifest showing which test files were created and how many tests per contract.
-
-### Verify Tests Fail
-
-The test writer verifies that generated files compile, but does NOT run them. This is intentional — tests are expected to fail against stubs.
+Skip unit test generation if `--integration-only` specified.
 
 ## Completion
 
@@ -198,7 +72,7 @@ When the cycle ends successfully, output:
 **Feature:** <FEATURE_DESCRIPTION>
 **Iterations:** N (design: X, review: X)
 **Final verdict:** PASS / PASS WITH WARNINGS
-**TDD tests:** Y tests across Z files (if TDD enabled)
+**TDD tests:** Y unit tests, Z integration tests across A files (if TDD enabled)
 
 ### Cycle History
 
