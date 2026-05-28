@@ -105,12 +105,14 @@ If verdict is PASS: advance to next level.
 
 **2c. Fix loop (if FAIL)**
 
-Spawn `dbc-implementer` agents in parallel — one per CRITICAL finding, each with:
+Group CRITICAL findings by function. Spawn `dbc-implementer` agents in parallel — one per affected function, passing all that function's CRITICAL rows as its `REVIEW_FINDINGS`:
 - `MODE: FIX`
 - `STUB_FILE`, `TARGET_FILE`, `FUNCTION_NAME`, `TEST_RUN_COMMAND`, `CONTEXT_BLOCK` (same as step 2a)
 - `REVIEW_FINDINGS`: the CRITICAL rows for this function from the reviewer's findings table
 
 After all fix agents complete, re-spawn `dbc-impl-reviewer` for this level. Pass the same `LOWER_LEVEL_IMPLEMENTATIONS` list as in step 2b (re-reading is not required). Repeat until PASS or `--max-impl-iterations` is reached.
+
+If the reviewer returns FAIL but `REVIEW_FINDINGS` contains no CRITICAL rows (only WARNINGs/INFO), treat the verdict as PASS WITH WARNINGS and advance to the next level — do not spawn fix agents.
 
 If `--max-impl-iterations` is reached: report remaining issues, ask user via AskUserQuestion whether to continue, accept, or stop.
 
@@ -154,20 +156,18 @@ When the cycle ends successfully, output:
 
 ### Implementation Phase Report (if `--implement` was specified)
 
-```markdown
-## Implementation Phase — Complete
-
-**Levels processed:** N (leaf → Level 0)
-**Functions implemented:** M
-**All tests green:** yes / no
-
-| Level | Function | File | Tests | Status |
-|-------|----------|------|-------|--------|
-| N | func_leaf | src/module | 4/4 | DONE |
-| 0 | func_entry | src/module | 3/3 | DONE |
-
-**Stubs cleaned up:** `.dbc-stubs/` deleted
-```
+> ## Implementation Phase — Complete
+>
+> **Levels processed:** N (leaf → Level 0)
+> **Functions implemented:** M
+> **All tests green:** yes / no
+>
+> | Level | Function | File | Tests | Status |
+> |-------|----------|------|-------|--------|
+> | N | func_leaf | src/module | 4/4 | DONE |
+> | 0 | func_entry | src/module | 3/3 | DONE |
+>
+> **Stubs cleaned up:** `.dbc-stubs/` deleted
 
 ### Next Steps
 

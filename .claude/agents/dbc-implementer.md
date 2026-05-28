@@ -63,7 +63,7 @@ Read `STUB_FILE`. Extract:
 - Post: conditions (must hold at exit)
 - Raises: exceptions to raise
 
-In **FIX mode**: skip contract extraction. Read the current implementation from `TARGET_FILE` (not the stub). The contract is not needed — proceed directly to Phase 2 using `REVIEW_FINDINGS`.
+In **FIX mode**: read the current implementation from `TARGET_FILE` (not the stub). Also read `STUB_FILE` to have the contract available for Phase 2 verification. Proceed to Phase 2 using `REVIEW_FINDINGS`.
 
 ## Phase 2: Implement
 
