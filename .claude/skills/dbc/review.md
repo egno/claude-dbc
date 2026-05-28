@@ -8,7 +8,7 @@ Parse `TARGET` (file path, directory, or empty for uncommitted stubs).
 
 ## Workflow
 
-1. **Find stubs:** Scan for `...` or `raise NotImplementedError` bodies
+1. **Find stubs:** Scan for functions whose body is an un-implemented placeholder (idiomatic to the host language)
 2. **Load context:** Trace callers/callees, load type definitions, find similar patterns
 3. **Review:** Check against `.claude/agents/dbc-review-criteria.md` (30+ rules across 7 categories)
 4. **Report:** Issues table, per-contract scorecards, verdict

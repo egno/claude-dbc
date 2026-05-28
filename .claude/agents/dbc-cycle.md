@@ -54,13 +54,11 @@ Report iterations, remaining CRITICAL/WARNING issues, ask to continue or stop.
 
 Skip if `--no-tdd` specified.
 
-First, generate unit tests:
-Spawn dbc-test-writer with MODE: GENERATE, CONTEXT_PROVIDED: true, CONTRACTS_MANIFEST, CONTEXT_BLOCK. Creates test_*_contracts.py with failing tests from Pre/Post/Raises. Verify files compile (don't run).
+Unit tests (skip if `--integration-only`):
+Spawn dbc-test-writer with MODE: GENERATE, CONTEXT_PROVIDED: true, CONTRACTS_MANIFEST, CONTEXT_BLOCK. Creates contract test files with failing tests from Pre/Post/Raises, following the project's test-file naming convention. Verify files compile (don't run).
 
-Then, if `--integration` or `--integration-only` specified:
+Integration tests (only if `--integration` or `--integration-only`):
 Spawn dbc-test-writer with MODE: INTEGRATION, CONTEXT_PROVIDED: true, CONTRACTS_MANIFEST, CONTEXT_BLOCK, DEPENDENCY_MAP, FEATURE_DESCRIPTION. Creates integration test files following workflow paths.
-
-Skip unit test generation if `--integration-only` specified.
 
 ## Completion
 
@@ -92,8 +90,7 @@ When the cycle ends successfully, output:
 
 ### Next Steps
 
-- Run contract tests (all should FAIL against stubs):
-  `pytest src/<app>/tests/test_*_contracts.py -v`
+- Run the generated contract tests (all should FAIL against stubs) — use the project's test runner
 - Implement contracts bottom-up (leaf functions first)
 - After implementing each function, run its contract tests — they should go GREEN
 - Each function must satisfy its documented pre/post-conditions
