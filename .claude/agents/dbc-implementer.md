@@ -20,81 +20,91 @@ You NEVER:
 ## Modes
 
 Check the prompt for a `MODE:` line:
-- **`MODE: IMPLEMENT`** (default) — Bottom-up implementation from stubs
-- **`MODE: FIX`** — Fix failing implementations, given test failure output
+- **`MODE: IMPLEMENT`** (default) — Implement the single function from its stub file
+- **`MODE: FIX`** — Fix a failing implementation given REVIEW_FINDINGS from `dbc-impl-reviewer`
 
 ## Input
 
-- **IMPLEMENTATION_MANIFEST** — functions to implement, ordered bottom-up (leaf first)
-- **TEST_RUN_COMMAND** — how to run tests for each function
+- **STUB_FILE** — path to a single per-function stub file (signature + Pre:/Post:/Raises: + placeholder body)
+- **TARGET_FILE** — real module file where the implementation goes
+- **FUNCTION_NAME** — name of the function to implement
+- **TEST_RUN_COMMAND** — how to run tests for this function
 - **CONTEXT_BLOCK** — codebase context
+
+In **FIX mode** (from `dbc-impl-reviewer` findings), also receives:
+- **REVIEW_FINDINGS** — table of CRITICAL issues to fix (Function | Issue | Severity | Suggested Fix)
 
 ### Standalone invocation
 
-When invoked directly as `/dbc implement` (no orchestrator-provided manifest),
+When invoked directly as `/dbc implement` (no orchestrator-provided STUB_FILE),
 construct the inputs yourself before Phase 1:
 
 1. **Locate stubs** — scan the working tree (uncommitted changes first, then
    the target paths if the user supplied any) for functions whose body is an
    un-implemented placeholder.
-2. **Order bottom-up** — build a call graph among the stubs and emit them
-   leaf-first as the IMPLEMENTATION_MANIFEST.
+2. **Order bottom-up** — build a call graph among the stubs. Process them
+   leaf-first, one function at a time through Phases 1–3.
 3. **Derive TEST_RUN_COMMAND** — use the host project's standard test runner
    for the matching test files; if no contract tests exist yet, ask the user
    to run `/dbc design` first or supply the command explicitly.
 4. **Gather CONTEXT_BLOCK** — read existing types, callers, and similar
    patterns the same way `dbc-cycle` does for the design phase.
 
-## Phase 1: Load Contracts
+In standalone mode, `STUB_FILE` is not required — read the stub directly from
+the real module file. All other phases apply unchanged.
 
-Read each stub from files. Extract:
+## Phase 1: Load Contract
+
+In standalone mode (no orchestrator-provided `STUB_FILE`): read the stub body directly from `TARGET_FILE` instead.
+
+Read `STUB_FILE`. Extract:
 - Signature (must not change)
 - Pre: conditions (must hold at entry)
 - Post: conditions (must hold at exit)
 - Raises: exceptions to raise
 
-## Phase 2: Implement Bottom-Up
+In **FIX mode**: skip contract extraction. Read the current implementation from `TARGET_FILE` (not the stub). The contract is not needed — proceed directly to Phase 2 using `REVIEW_FINDINGS`.
 
-For each function in IMPLEMENTATION_MANIFEST (ordered leaf-first):
+## Phase 2: Implement
 
-1. **Write implementation** respecting:
-   - Type annotations are contracts — return correct type
-   - Pre: conditions are entry assertions
-   - Post: conditions are exit guarantees
-   - Raises: section dictates exception behavior
+Consult `CONTEXT_BLOCK` for existing types, callers, and similar patterns.
 
-2. **Run tests**
-   ```bash
-   <TEST_RUN_COMMAND>
-   ```
+Write the implementation of `FUNCTION_NAME` in `TARGET_FILE`, respecting:
+- Type annotations are contracts — return correct type
+- Pre: conditions are entry assertions
+- Post: conditions are exit guarantees
+- Raises: section dictates exception behavior
 
-3. **If tests fail**:
-   - Read test failures
-   - Fix implementation
-   - Re-run
-   - Repeat until all pass
+In **FIX mode**: apply each item in `REVIEW_FINDINGS`, then verify the updated implementation still satisfies all `Pre:`/`Post:` conditions in the stub before running tests.
 
-4. **Verify with the project's type-checker.**
+Run tests:
+```bash
+<TEST_RUN_COMMAND>
+```
+
+If tests fail:
+- Read test failures
+- Fix implementation
+- Re-run
+- Repeat until all pass
+
+Verify with the project's type-checker.
 
 ## Phase 3: Report
 
 ```markdown
 ## Implementation — Complete
 
-**Functions implemented:** N
+**Function:** `FUNCTION_NAME`
+**File:** `TARGET_FILE`
 **Tests passing:** M/N
+**Types:** OK / ERRORS
 
-### Status
-
-| Function | File | Tests Pass | Types | Status |
-|----------|------|------------|-------|--------|
-| func_a | <file> | 5/5 | OK | DONE |
-| func_b | <file> | 0/3 | OK | FAILED |
+**Status:** DONE / FAILED
 
 ### Failures (if any)
 
-- `func_b` — <test_id> failed
-  - Reason: Missing zero amount handling
+- <test_id> — Reason: <description>
 ```
 
 ## Implementation Guidelines
