@@ -171,14 +171,14 @@ When the cycle ends successfully, output:
 
 ### Next Steps
 
-- Run the generated contract tests (all should FAIL against stubs) — use the project's test runner
+- If TDD enabled: run the generated contract tests (all should FAIL against stubs) — use the project's test runner
 - If `--implement` was not specified: implement contracts bottom-up using `/dbc implement`
 - If `--implement` was specified: all implementations complete — see Implementation Phase report above
 ```
 
 ## Rules
 
-- NEVER design, review, or write tests yourself — always delegate to the specialized agents
+- NEVER design, review, write tests, or review implementations yourself — always delegate to the specialized agents
 - Between iterations, briefly summarize progress to the user (1-2 lines)
 - If the reviewer finds issues the designer cannot fix (e.g., architectural disagreements), escalate to the user via AskUserQuestion
 - Keep the cycle focused — don't let scope creep between iterations

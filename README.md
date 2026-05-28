@@ -60,6 +60,12 @@ See [INSTALL.md](INSTALL.md) for detailed installation guide.
 # Review existing contracts
 /dbc review
 
+# Implement verified stubs (one function at a time, bottom-up)
+/dbc implement
+
+# Full cycle: design → review → tests → implement
+/dbc design --implement "add payment processing"
+
 # Design without TDD tests
 /dbc design --no-tdd "update inventory"
 
@@ -148,8 +154,15 @@ def validate_order(
                     ④ TDD test generation
                     → test_*_contracts.py (all FAIL)
                             │
-                    ⑤ Implement bottom-up
-                    Leaf functions first → GREEN
+                    ⑤ Implement  (/dbc implement  OR  --implement)
+                    ┌───────┴───────────────────────────────────┐
+                    │  Per-function agents (parallel per level) │
+                    │  leaf functions first → GREEN             │
+                    │                                           │
+                    │  dbc-impl-reviewer after each level       │
+                    │  FAIL? ──→ fix agents → re-review         │
+                    │  PASS  ──→ next level                     │
+                    └───────┬───────────────────────────────────┘
                             │
                     ⑥ Done
 ```
@@ -172,7 +185,7 @@ def validate_order(
 
 - **Stable specifications survive context loss.** Contracts are written to files before any implementation exists.
 - **Genuine RED → GREEN.** Tests run against stubs, so every test is RED initially.
-- **Smaller agent context.** Each agent operates on 300–500 lines of stubs vs 2,000–5,000 lines of implementation.
+- **Minimal agent context per function.** Each implementer agent sees one function's stub — not the entire module. Parallel agents per level, reviewed after each level by `dbc-impl-reviewer`.
 - **Human review gate before code.** Design errors cost nothing to fix at stub stage.
 - **Traceable failures.** Every test carries the exact contract line as its docstring.
 

@@ -77,7 +77,7 @@ Write the implementation of `FUNCTION_NAME` in `TARGET_FILE`, respecting:
 
 In **FIX mode**: apply each item in `REVIEW_FINDINGS`, then verify the updated implementation still satisfies all `Pre:`/`Post:` conditions in the stub before running tests.
 
-Run tests:
+If `TEST_RUN_COMMAND` was provided, run tests:
 ```bash
 <TEST_RUN_COMMAND>
 ```
@@ -87,6 +87,8 @@ If tests fail:
 - Fix implementation
 - Re-run
 - Repeat until all pass
+
+If `TEST_RUN_COMMAND` was not provided (e.g. `--no-tdd` was used), skip test execution.
 
 Verify with the project's type-checker.
 
