@@ -112,7 +112,7 @@ Group CRITICAL findings by function. Spawn `dbc-implementer` agents in parallel 
 
 After all fix agents complete, re-spawn `dbc-impl-reviewer` for this level. Pass the same `LOWER_LEVEL_IMPLEMENTATIONS` list as in step 2b (re-reading is not required). Repeat until PASS or `--max-impl-iterations` is reached.
 
-If the reviewer returns FAIL but `REVIEW_FINDINGS` contains no CRITICAL rows (only WARNINGs/INFO), treat the verdict as PASS WITH WARNINGS and advance to the next level — do not spawn fix agents.
+**Reviewer output validation:** `dbc-impl-reviewer` defines FAIL as "one or more CRITICAL issues exist." If a FAIL verdict arrives with no CRITICAL rows in the findings table, the reviewer output is malformed — escalate to the user via AskUserQuestion rather than spawning fix agents with empty REVIEW_FINDINGS.
 
 If `--max-impl-iterations` is reached: report remaining issues, ask user via AskUserQuestion whether to continue, accept, or stop.
 

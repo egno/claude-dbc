@@ -25,7 +25,7 @@ Check the prompt for a `MODE:` line:
 
 ## Input
 
-- **STUB_FILE** — path to a single per-function stub file (signature + Pre:/Post:/Raises: + placeholder body)
+- **STUB_FILE** — path to a single per-function stub file (signature + Pre:/Post:/Raises: + placeholder body if present)
 - **TARGET_FILE** — real module file where the implementation goes
 - **FUNCTION_NAME** — name of the function to implement
 - **TEST_RUN_COMMAND** — how to run tests for this function
@@ -55,15 +55,15 @@ the real module file. All other phases apply unchanged.
 
 ## Phase 1: Load Contract
 
-In standalone mode (no orchestrator-provided `STUB_FILE`): read the stub body directly from `TARGET_FILE` instead.
+- **IMPLEMENT mode with STUB_FILE** — read `STUB_FILE`.
+- **IMPLEMENT mode standalone** (no orchestrator-provided `STUB_FILE`) — read the stub body directly from `TARGET_FILE`.
+- **FIX mode** — read the current implementation from `TARGET_FILE` (not the stub). Also read `STUB_FILE` to have the contract available for Phase 2 verification. Proceed to Phase 2 using `REVIEW_FINDINGS`.
 
-Read `STUB_FILE`. Extract:
+In all cases, extract:
 - Signature (must not change)
 - Pre: conditions (must hold at entry)
 - Post: conditions (must hold at exit)
 - Raises: exceptions to raise
-
-In **FIX mode**: read the current implementation from `TARGET_FILE` (not the stub). Also read `STUB_FILE` to have the contract available for Phase 2 verification. Proceed to Phase 2 using `REVIEW_FINDINGS`.
 
 ## Phase 2: Implement
 
